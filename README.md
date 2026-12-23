@@ -64,3 +64,32 @@ bash tests/run-rider-smoke-linux.sh
 ```sh
 bash tests/run-rider-smoke-macos.sh
 ```
+
+## Manual Rider launch
+
+Use the manual launcher to build the plugin, download the requested Rider version, and open a project in a fresh sandbox. Rider stays open for manual inspection. The default Rider version is the minimum supported version, 2023.1. If no project path is given, the launcher creates a sample `dotnet-tools.json` manifest.
+
+```powershell
+pwsh -File .\tests\run-rider-manual-windows.ps1 -RiderVersion 2023.1
+```
+
+```sh
+bash tests/run-rider-manual-linux.sh 2023.1
+```
+
+```sh
+bash tests/run-rider-manual-macos.sh 2023.1
+```
+
+Pass a project path after the Rider version on Linux and macOS. On Windows, pass `-ProjectPath`:
+
+```powershell
+pwsh -File .\tests\run-rider-manual-windows.ps1 -RiderVersion 2024.1 -ProjectPath .\path\to\project
+```
+
+```sh
+bash tests/run-rider-manual-linux.sh 2024.1 path/to/project
+bash tests/run-rider-manual-macos.sh 2024.1 path/to/project
+```
+
+The launchers require JDK 21 or newer. Close Rider to stop the launcher.
