@@ -1,0 +1,44 @@
+# Project Workflow
+
+## Pull requests
+
+Opening or updating a pull request runs `.github/workflows/pull_request.yml`:
+
+- `.github/workflows/format.yml` checks source formatting with `spotlessCheck`.
+- `.github/workflows/unit-tests.yml` runs Gradle unit tests with `test`.
+- Rider smoke tests do not run on pull requests.
+
+## Merge to `develop`
+
+A push to `develop` runs `.github/workflows/smoke-tests.yml`. Its OS matrix runs the Rider smoke script on each platform:
+
+- Ubuntu: `tests/run-rider-smoke-linux.sh`
+- macOS: `tests/run-rider-smoke-macos.sh`
+- Windows: `tests/run-rider-smoke-windows.ps1`
+
+This pipeline checks plugin loading and opening the `dotnet-tools.json` fixture. It does not calculate a release version or publish a release.
+
+## Merge to `staging`
+
+A push to `staging` runs `.github/workflows/ci.yml`:
+
+1. GitVersion calculates a release candidate version with the `rc` prerelease label.
+2. Gradle builds the plugin ZIP with that version.
+3. The release job creates a `v<version>` tag on the triggering commit.
+4. GitHub publishes a prerelease containing the ZIP under that tag.
+
+## Merge to `main`
+
+A push to `main` runs the same version, build, and release pipeline. GitVersion calculates a stable version, and GitHub publishes a regular release with a `v<version>` tag on the triggering commit.
+
+The release pipeline does not run unit tests or Rider smoke tests. Tag pushes do not start another pipeline; `gh release create` creates the tag at the selected commit.
+
+## Trigger summary
+
+| Event | Pipeline | Work |
+| --- | --- | --- |
+| Pull request opened or updated | Pull Request | Formatting check and unit tests |
+| Push to `develop` | Rider Smoke Tests | Linux, macOS, and Windows smoke matrix |
+| Push to `staging` | CI and Release | RC version, plugin build, prerelease tag and GitHub prerelease |
+| Push to `main` | CI and Release | Stable version, plugin build, release tag and GitHub release |
+| Push to any other branch or tag | None | No pipeline |

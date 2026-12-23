@@ -45,12 +45,16 @@ The build targets Rider 2023.1. Marketplace compatibility has a lower bound at b
 
 GitVersion can publish `GitVersion_SemVer` to supported build servers with its build-server output. Gradle uses that value for the plugin version and ZIP name.
 
+## Automation
+
+See [WORKFLOW.md](docs/WORKFLOW.md) for pull request checks, smoke test matrix, and release pipelines.
+
 ## Isolated Rider smoke matrix
 
 Each OS script launches isolated Rider sandboxes for 2023.1, 2024.1, 2025.1, and 2026.1. It checks that the plugin loads and opens a `dotnet-tools.json` fixture:
 
 ```powershell
-pwsh -File .\tests\run-rider-smoke.ps1
+pwsh -File .\tests\run-rider-smoke-windows.ps1
 ```
 
 ```sh
