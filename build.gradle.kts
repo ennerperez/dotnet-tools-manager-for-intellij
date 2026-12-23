@@ -24,6 +24,10 @@ val riderSandboxDir =
 
 repositories { mavenCentral() }
 
+dependencies { testImplementation("org.junit.jupiter:junit-jupiter:6.1.3") }
+
+tasks.test { useJUnitPlatform() }
+
 intellij {
   version.set(riderVersion)
   type.set("RD")
