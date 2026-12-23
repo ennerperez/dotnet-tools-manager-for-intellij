@@ -42,10 +42,12 @@ final class ToolManagerPanel extends JPanel {
     JButton add = new JButton("Add");
     JButton update = new JButton("Update");
     JButton remove = new JButton("Remove");
+    JButton restore = new JButton("Restore");
     JButton refresh = new JButton("Refresh");
     actions.add(add);
     actions.add(update);
     actions.add(remove);
+    actions.add(restore);
     actions.add(refresh);
     add(actions, BorderLayout.NORTH);
     add(new JBScrollPane(table), BorderLayout.CENTER);
@@ -54,6 +56,7 @@ final class ToolManagerPanel extends JPanel {
     add.addActionListener(event -> addTool());
     update.addActionListener(event -> updateTool());
     remove.addActionListener(event -> removeTool());
+    restore.addActionListener(event -> restoreTools());
     refresh.addActionListener(event -> refresh());
   }
 
@@ -144,6 +147,14 @@ final class ToolManagerPanel extends JPanel {
           List.of("dotnet", "tool", "uninstall", id, "--tool-manifest", manifest.getPath()),
           true);
     }
+  }
+
+  private void restoreTools() {
+    if (!ensureManifest()) return;
+    run(
+        "Restoring local tools…",
+        List.of("dotnet", "tool", "restore", "--tool-manifest", manifest.getPath()),
+        true);
   }
 
   private boolean ensureManifest() {

@@ -8,7 +8,6 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <toolWindow id=".NET Tools" anchor="right"
-                    icon="/icons/dotnet-tools-manager.svg"
                     factoryClass="com.dotnettoolsmanager.ToolManagerToolWindowFactory"
                     canCloseContent="false"/>
         <postStartupActivity implementation="com.dotnettoolsmanager.ToolManifestStartupActivity"/>
