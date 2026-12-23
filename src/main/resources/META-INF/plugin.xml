@@ -1,0 +1,16 @@
+<idea-plugin>
+    <id>com.dotnettoolsmanager.rider</id>
+    <name>Dotnet Tools Manager</name>
+    <vendor>Dotnet Tools Manager</vendor>
+    <description>Manage local .NET tools in dotnet-tools.json with NuGet package information.</description>
+    <idea-version since-build="231"/>
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id=".NET Tools" anchor="right"
+                    icon="/icons/dotnet-tools-manager.svg"
+                    factoryClass="com.dotnettoolsmanager.ToolManagerToolWindowFactory"
+                    canCloseContent="false"/>
+        <postStartupActivity implementation="com.dotnettoolsmanager.ToolManifestStartupActivity"/>
+    </extensions>
+</idea-plugin>
