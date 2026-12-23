@@ -24,7 +24,11 @@ val riderSandboxDir =
 
 repositories { mavenCentral() }
 
-dependencies { testImplementation("org.junit.jupiter:junit-jupiter:6.1.3") }
+dependencies {
+  testImplementation(platform("org.junit:junit-bom:6.1.3"))
+  testImplementation("org.junit.jupiter:junit-jupiter")
+  testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
 
 tasks.test { useJUnitPlatform() }
 
@@ -45,14 +49,7 @@ spotless {
   java { palantirJavaFormat("2.103.0").style("GOOGLE") }
   kotlinGradle { ktfmt("0.54").googleStyle() }
   format("text") {
-    target(
-      "*.md",
-      "*.yml",
-      ".github/workflows/*.yml",
-      "src/main/resources/**/*.json",
-      "tests/*.sh",
-      "tests/*.ps1",
-    )
+    target("*.md", "*.yml", ".github/workflows/*.yml", "src/main/resources/**/*.json", "tests/*.sh")
     trimTrailingWhitespace()
     endWithNewline()
   }
