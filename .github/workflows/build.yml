@@ -20,7 +20,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+      - uses: gradle/actions/setup-gradle@v6
       - name: Build plugin archive
         run: bash ./gradlew --no-daemon buildPlugin -PpluginVersion='${{ inputs.version }}'
       - uses: actions/upload-artifact@v7

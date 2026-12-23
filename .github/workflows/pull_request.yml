@@ -9,5 +9,5 @@ permissions:
 jobs:
   format:
     uses: ./.github/workflows/format.yml
-  tests:
-    uses: ./.github/workflows/test.yml
+  unit-tests:
+    uses: ./.github/workflows/unit-tests.yml

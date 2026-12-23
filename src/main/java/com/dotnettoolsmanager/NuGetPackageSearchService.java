@@ -47,7 +47,12 @@ final class NuGetPackageSearchService {
       throw new IOException("NuGet search returned HTTP " + response.statusCode() + ".");
     }
 
-    JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject();
+    return parseSearchResponse(response.body(), trimmedQuery);
+  }
+
+  static List<PackageMatch> parseSearchResponse(String json, String query) {
+    String trimmedQuery = query.trim();
+    JsonObject root = JsonParser.parseString(json).getAsJsonObject();
     JsonArray data = root.getAsJsonArray("data");
     if (data == null) return List.of();
 
@@ -82,8 +87,11 @@ final class NuGetPackageSearchService {
       throw new IOException("NuGet version lookup returned HTTP " + response.statusCode() + ".");
     }
 
-    JsonArray versions =
-        JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonArray("versions");
+    return parseStableVersions(response.body());
+  }
+
+  static List<String> parseStableVersions(String json) {
+    JsonArray versions = JsonParser.parseString(json).getAsJsonObject().getAsJsonArray("versions");
     if (versions == null) return List.of();
     List<String> stableVersions = new ArrayList<>();
     for (JsonElement element : versions) {

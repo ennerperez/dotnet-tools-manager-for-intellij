@@ -1,1 +1,12 @@
 workflow: GitFlow/v1
+calculation:
+  branches:
+    staging:
+      regex: ^staging$
+      mode: ContinuousDelivery
+      label: rc
+      increment: Patch
+      is-release-branch: true
+      source-branches:
+        - develop
+        - main

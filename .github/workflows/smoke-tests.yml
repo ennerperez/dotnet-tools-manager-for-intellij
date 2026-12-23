@@ -1,0 +1,37 @@
+name: Rider Smoke Tests
+
+on:
+  push:
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  rider-smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            shell: bash
+            command: bash tests/run-rider-smoke-linux.sh
+          - os: macos-latest
+            shell: bash
+            command: bash tests/run-rider-smoke-macos.sh
+          - os: windows-latest
+            shell: pwsh
+            command: ./tests/run-rider-smoke-windows.ps1
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Run isolated Rider smoke matrix
+        shell: ${{ matrix.shell }}
+        run: ${{ matrix.command }}

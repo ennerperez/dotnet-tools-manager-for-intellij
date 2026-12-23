@@ -18,6 +18,10 @@ final class ToolManifestService {
 
   static List<Tool> read(VirtualFile file) throws IOException {
     String json = new String(file.contentsToByteArray(), StandardCharsets.UTF_8);
+    return parse(json);
+  }
+
+  static List<Tool> parse(String json) {
     JsonObject root = JsonParser.parseString(json).getAsJsonObject();
     JsonElement toolsElement = root.get("tools");
     List<Tool> tools = new ArrayList<>();
