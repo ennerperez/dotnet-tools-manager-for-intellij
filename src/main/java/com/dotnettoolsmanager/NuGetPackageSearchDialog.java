@@ -3,10 +3,13 @@ package com.dotnettoolsmanager;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.DialogWrapper;
+import com.intellij.openapi.util.Disposer;
 import com.intellij.ui.components.JBLabel;
+import com.intellij.util.ui.AsyncProcessIcon;
 import com.intellij.util.ui.JBUI;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import javax.swing.DefaultComboBoxModel;
@@ -24,21 +27,28 @@ public final class NuGetPackageSearchDialog extends DialogWrapper {
   private final JComboBox<NuGetPackageSearchService.PackageMatch> results = new JComboBox<>();
   private final JBLabel description = new JBLabel("Type a package name to search NuGet.");
   private final JBLabel status = new JBLabel(" ");
+  private final AsyncProcessIcon loadingIcon = new AsyncProcessIcon("NuGet package search");
   private final Timer debounceTimer;
+  private final Path workingDirectory;
   private int searchSequence;
 
-  public NuGetPackageSearchDialog(Project project) {
+  public NuGetPackageSearchDialog(Project project, Path workingDirectory) {
     super(project, true);
+    this.workingDirectory = workingDirectory;
     setTitle("Search NuGet for a .NET Tool");
     setResizable(true);
+    loadingIcon.setPaintPassiveIcon(false);
+    loadingIcon.suspend();
+    loadingIcon.setVisible(false);
+    Disposer.register(this, loadingIcon);
     debounceTimer = new Timer(300, event -> searchPackages());
     debounceTimer.setRepeats(false);
     init();
   }
 
   public static @Nullable NuGetPackageSearchService.PackageMatch showAndGetSelection(
-      Project project) {
-    NuGetPackageSearchDialog dialog = new NuGetPackageSearchDialog(project);
+      Project project, Path workingDirectory) {
+    NuGetPackageSearchDialog dialog = new NuGetPackageSearchDialog(project, workingDirectory);
     return dialog.showAndGet() ? dialog.getSelectedPackage() : null;
   }
 
@@ -58,9 +68,15 @@ public final class NuGetPackageSearchDialog extends DialogWrapper {
     panel.add(searchPanel, BorderLayout.NORTH);
 
     JPanel resultPanel = new JPanel(new BorderLayout(0, 6));
+    results.setMaximumRowCount(8);
+    results.setPrototypeDisplayValue(new NuGetPackageSearchService.PackageMatch(
+        "Longest.Package.Id.For.Layout", "9999.9999.9999", ""));
     resultPanel.add(results, BorderLayout.NORTH);
     resultPanel.add(description, BorderLayout.CENTER);
-    resultPanel.add(status, BorderLayout.SOUTH);
+    JPanel statusPanel = new JPanel(new BorderLayout(6, 0));
+    statusPanel.add(loadingIcon, BorderLayout.WEST);
+    statusPanel.add(status, BorderLayout.CENTER);
+    resultPanel.add(statusPanel, BorderLayout.SOUTH);
     panel.add(resultPanel, BorderLayout.CENTER);
 
     results.setEnabled(false);
@@ -93,7 +109,8 @@ public final class NuGetPackageSearchDialog extends DialogWrapper {
     searchSequence++;
     debounceTimer.restart();
     setOKActionEnabled(false);
-    status.setText(queryField.getText().isBlank() ? " " : "Searching NuGet…");
+    status.setText(queryField.getText().isBlank() ? " " : "Waiting to search NuGet…");
+    setLoading(false);
     results.setEnabled(false);
     results.setModel(new DefaultComboBoxModel<>());
     description.setText(" ");
@@ -104,18 +121,22 @@ public final class NuGetPackageSearchDialog extends DialogWrapper {
     int requestSequence = searchSequence;
     if (query.isEmpty()) {
       status.setText("Type a package name to search NuGet.");
+      setLoading(false);
       return;
     }
 
+    status.setText("Searching NuGet…");
+    setLoading(true);
     CompletableFuture.supplyAsync(() -> {
           try {
-            return NuGetPackageSearchService.search(query);
+            return NuGetPackageSearchService.search(query, workingDirectory);
           } catch (Exception exception) {
             throw new RuntimeException(exception.getMessage(), exception);
           }
         })
         .whenComplete((matches, failure) -> ApplicationManager.getApplication().invokeLater(() -> {
-          if (!isShowing() || requestSequence != searchSequence) return;
+          if (isDisposed() || requestSequence != searchSequence) return;
+          setLoading(false);
           if (failure != null) {
             results.setEnabled(false);
             status.setText("NuGet search failed: " + rootMessage(failure));
@@ -150,6 +171,12 @@ public final class NuGetPackageSearchDialog extends DialogWrapper {
             ? " "
             : "<html><body style='width: 520px'>" + escapeHtml(selected.description())
                 + "</body></html>");
+  }
+
+  private void setLoading(boolean loading) {
+    loadingIcon.setVisible(loading);
+    if (loading) loadingIcon.resume();
+    else loadingIcon.suspend();
   }
 
   private static String rootMessage(Throwable failure) {

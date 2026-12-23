@@ -3,10 +3,13 @@ package com.dotnettoolsmanager;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.DialogWrapper;
+import com.intellij.openapi.util.Disposer;
 import com.intellij.ui.components.JBLabel;
+import com.intellij.util.ui.AsyncProcessIcon;
 import com.intellij.util.ui.JBUI;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import javax.swing.DefaultComboBoxModel;
@@ -18,26 +21,34 @@ import org.jetbrains.annotations.Nullable;
 public final class NuGetPackageVersionDialog extends DialogWrapper {
   private final String packageId;
   private final String currentVersion;
+  private final Path workingDirectory;
   private final JComboBox<String> versions = new JComboBox<>();
   private final JBLabel currentVersionLabel;
   private final JBLabel status = new JBLabel("Loading versions from NuGet…");
+  private final AsyncProcessIcon loadingIcon = new AsyncProcessIcon("NuGet version lookup");
 
-  private NuGetPackageVersionDialog(Project project, String packageId, String currentVersion) {
+  private NuGetPackageVersionDialog(
+      Project project, String packageId, String currentVersion, Path workingDirectory) {
     super(project, true);
     this.packageId = packageId;
     this.currentVersion = currentVersion;
+    this.workingDirectory = workingDirectory;
     currentVersionLabel = new JBLabel("Installed version: " + currentVersion);
     setTitle("Select NuGet Version — " + packageId);
     setResizable(true);
+    loadingIcon.setPaintPassiveIcon(false);
+    loadingIcon.suspend();
+    loadingIcon.setVisible(false);
+    Disposer.register(this, loadingIcon);
     init();
     setOKActionEnabled(false);
     loadVersions();
   }
 
   public static @Nullable String showAndGetVersion(
-      Project project, String packageId, String currentVersion) {
+      Project project, String packageId, String currentVersion, Path workingDirectory) {
     NuGetPackageVersionDialog dialog =
-        new NuGetPackageVersionDialog(project, packageId, currentVersion);
+        new NuGetPackageVersionDialog(project, packageId, currentVersion, workingDirectory);
     return dialog.showAndGet() ? dialog.getSelectedVersion() : null;
   }
 
@@ -52,8 +63,13 @@ public final class NuGetPackageVersionDialog extends DialogWrapper {
     panel.setBorder(JBUI.Borders.empty(8));
     panel.setPreferredSize(new Dimension(440, 110));
     panel.add(currentVersionLabel, BorderLayout.NORTH);
+    versions.setMaximumRowCount(8);
+    versions.setPrototypeDisplayValue("9999.9999.9999-preview.99999");
     panel.add(versions, BorderLayout.CENTER);
-    panel.add(status, BorderLayout.SOUTH);
+    JPanel statusPanel = new JPanel(new BorderLayout(6, 0));
+    statusPanel.add(loadingIcon, BorderLayout.WEST);
+    statusPanel.add(status, BorderLayout.CENTER);
+    panel.add(statusPanel, BorderLayout.SOUTH);
     versions.setEnabled(false);
     versions.addActionListener(event -> updateOkState());
     return panel;
@@ -65,16 +81,18 @@ public final class NuGetPackageVersionDialog extends DialogWrapper {
   }
 
   private void loadVersions() {
+    setLoading(true);
     CompletableFuture.supplyAsync(() -> {
           try {
-            return NuGetPackageSearchService.getStableVersions(packageId);
+            return NuGetPackageSearchService.getStableVersions(packageId, workingDirectory);
           } catch (Exception exception) {
             throw new RuntimeException(exception.getMessage(), exception);
           }
         })
         .whenComplete((availableVersions, failure) -> ApplicationManager.getApplication()
             .invokeLater(() -> {
-              if (!isShowing()) return;
+              if (isDisposed()) return;
+              setLoading(false);
               if (failure != null) {
                 versions.setEnabled(false);
                 status.setText("NuGet version lookup failed: " + rootMessage(failure));
@@ -105,6 +123,12 @@ public final class NuGetPackageVersionDialog extends DialogWrapper {
   private void updateOkState() {
     String selectedVersion = getSelectedVersion();
     setOKActionEnabled(selectedVersion != null && !selectedVersion.equals(currentVersion));
+  }
+
+  private void setLoading(boolean loading) {
+    loadingIcon.setVisible(loading);
+    if (loading) loadingIcon.resume();
+    else loadingIcon.suspend();
   }
 
   private static String rootMessage(Throwable failure) {
