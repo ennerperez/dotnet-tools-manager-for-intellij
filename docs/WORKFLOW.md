@@ -6,6 +6,7 @@ Opening or updating a pull request runs `.github/workflows/pull_request.yml`:
 
 - `.github/workflows/format.yml` checks source formatting with `spotlessCheck`.
 - `.github/workflows/unit-tests.yml` runs Gradle unit tests with `test`.
+- Unit test HTML and XML reports upload as an artifact, including after failures.
 - Rider smoke tests do not run on pull requests.
 
 ## Merge to `develop`
@@ -32,6 +33,8 @@ A push to `staging` runs `.github/workflows/ci.yml`:
 A push to `main` runs the same version, build, and release pipeline. GitVersion calculates a stable version, and GitHub publishes a regular release with a `v<version>` tag on the triggering commit.
 
 The release pipeline does not run unit tests or Rider smoke tests. Tag pushes do not start another pipeline; `gh release create` creates the tag at the selected commit.
+
+All workflows that invoke Gradle use `gradle/actions/setup-gradle@v6` to cache Gradle distributions, dependencies, and reusable build state across jobs.
 
 ## Trigger summary
 
