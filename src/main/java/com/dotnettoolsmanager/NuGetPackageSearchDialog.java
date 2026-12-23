@@ -40,7 +40,7 @@ public final class NuGetPackageSearchDialog extends DialogWrapper {
     loadingIcon.setPaintPassiveIcon(false);
     loadingIcon.suspend();
     loadingIcon.setVisible(false);
-    Disposer.register(this, loadingIcon);
+    Disposer.register(getDisposable(), loadingIcon);
     debounceTimer = new Timer(300, event -> searchPackages());
     debounceTimer.setRepeats(false);
     init();

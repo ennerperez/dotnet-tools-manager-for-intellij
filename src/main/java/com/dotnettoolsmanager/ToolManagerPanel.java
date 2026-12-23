@@ -87,7 +87,7 @@ final class ToolManagerPanel extends JPanel {
   private void addTool() {
     if (!ensureManifest()) return;
     NuGetPackageSearchService.PackageMatch selected =
-        NuGetPackageSearchDialog.showAndGetSelection(project);
+        NuGetPackageSearchDialog.showAndGetSelection(project, manifest.getParent().toNioPath());
     if (selected == null) return;
     run(
         "Adding " + selected.id() + "…",
@@ -113,7 +113,8 @@ final class ToolManagerPanel extends JPanel {
     String id = model.getValueAt(modelRow, 0).toString();
     String currentVersion = model.getValueAt(modelRow, 1).toString();
     String selectedVersion =
-        NuGetPackageVersionDialog.showAndGetVersion(project, id, currentVersion);
+        NuGetPackageVersionDialog.showAndGetVersion(
+            project, id, currentVersion, manifest.getParent().toNioPath());
     if (selectedVersion == null) return;
     run(
         "Updating " + id + " to " + selectedVersion + "…",
