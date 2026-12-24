@@ -4,13 +4,15 @@
 
 - JetBrains Rider plugin on the IntelliJ Platform.
 - Java implementation using Swing and IntelliJ Platform APIs.
-- Target Rider baseline: 2023.1, build 231.
+- Target Rider baseline: 2023.3, build 233.
 - Java bytecode target: 17.
 
 ## Build
 
-- Gradle 8.14.4 through the checked-in wrapper.
-- Gradle IntelliJ Plugin 1.17.4, required for the Rider 2023.1 target.
+- JDK 25 or newer for Gradle and IDE platform compilation.
+- Gradle 9.9.4 through the checked-in wrapper.
+- IntelliJ Platform Gradle Plugin 2.20.1.
+- Rider 2026.3.2 is the default build target; the compatibility floor is build 233.
 - Plugin packaging task: `buildPlugin`.
 - Source formatting checks use Spotless with ktfmt and whitespace rules.
 - GitVersion configuration: `GitVersion.yml`; Gradle reads the GitVersion semantic version environment variables.
@@ -24,6 +26,7 @@
 
 ## Compatibility and smoke checks
 
-- Plugin metadata sets `since-build` to `231` and leaves `until-build` unset.
-- Smoke checks launch Rider in separate Gradle sandboxes for 2023.1, 2024.1, 2025.1, and 2026.1.
+- Plugin metadata depends on `com.intellij.modules.rider`, sets `since-build` to `233`, and leaves `until-build` unset.
+- Smoke checks launch Rider in separate Gradle sandboxes for 2023.3, 2024.3, 2025.3, and 2026.3.2.
 - Smoke checks verify plugin loading and opening a `dotnet-tools.json` fixture.
+- The tool window uses Rider's NuGet tool window icon across the supported releases.

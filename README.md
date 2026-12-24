@@ -7,7 +7,7 @@
 [![Release](https://img.shields.io/github/v/release/ennerperez/dotnet-tools-manager-for-intellij?label=release)](https://github.com/ennerperez/dotnet-tools-manager-for-intellij/releases/latest)
 [![Version](https://img.shields.io/github/v/tag/ennerperez/dotnet-tools-manager-for-intellij?label=version)](https://github.com/ennerperez/dotnet-tools-manager-for-intellij/tags)
 
-JetBrains Rider plugin for managing local .NET tools declared in `dotnet-tools.json`.
+JetBrains Rider 2023.3+ plugin for managing local .NET tools declared in `dotnet-tools.json`.
 
 ## Features
 
@@ -23,7 +23,7 @@ The plugin manages local tools in the opened manifest. It requires the .NET SDK 
 
 ## Build
 
-Requires JDK 17 or newer to run Gradle. Temurin JDK 21 is installed in the development environment. Plugin bytecode targets Java 17 for Rider 2023.1 compatibility. Build the plugin ZIP with:
+Requires JDK 25 or newer and Gradle 9.9.4. The IntelliJ Platform Gradle Plugin 2.x builds against Rider 2026.3.2 by default. Plugin bytecode targets Java 17. Build the plugin ZIP with:
 
 ```powershell
 ./gradlew.bat buildPlugin
@@ -37,7 +37,7 @@ To launch Rider with the plugin during development:
 ./gradlew.bat runIde
 ```
 
-The build targets Rider 2023.1. Marketplace compatibility has a lower bound at build 231 and no upper bound.
+Marketplace compatibility starts at Rider 2023.3 (build 233) and has no upper bound. Rider 2023.1 and 2023.2 are no longer supported.
 
 ## GitVersion
 
@@ -51,7 +51,7 @@ See [WORKFLOW.md](docs/WORKFLOW.md) for pull request checks, smoke test matrix, 
 
 ## Isolated Rider smoke matrix
 
-Each OS script launches isolated Rider sandboxes for 2023.1, 2024.1, 2025.1, and 2026.1. It checks that the plugin loads and opens a `dotnet-tools.json` fixture:
+Each OS script launches isolated Rider sandboxes for Rider 2023.3, 2024.3, 2025.3, and 2026.3.2. It checks that the plugin loads and opens a `dotnet-tools.json` fixture:
 
 ```powershell
 pwsh -File .\tests\run-rider-smoke-windows.ps1
@@ -67,29 +67,29 @@ bash tests/run-rider-smoke-macos.sh
 
 ## Manual Rider launch
 
-Use the manual launcher to build the plugin, download the requested Rider version, and open a project in a fresh sandbox. Rider stays open for manual inspection. The default Rider version is the minimum supported version, 2023.1. If no project path is given, the launcher creates a sample `dotnet-tools.json` manifest.
+Use the manual launcher to build the plugin, download the requested Rider version, and open a project in a fresh sandbox. Rider stays open for manual inspection. The default Rider version is 2026.3.2. If no project path is given, the launcher creates a sample `dotnet-tools.json` manifest.
 
 ```powershell
-pwsh -File .\tests\run-rider-manual-windows.ps1 -RiderVersion 2023.1
+pwsh -File .\tests\run-rider-manual-windows.ps1 -RiderVersion 2026.3.2
 ```
 
 ```sh
-bash tests/run-rider-manual-linux.sh 2023.1
+bash tests/run-rider-manual-linux.sh 2026.3.2
 ```
 
 ```sh
-bash tests/run-rider-manual-macos.sh 2023.1
+bash tests/run-rider-manual-macos.sh 2026.3.2
 ```
 
 Pass a project path after the Rider version on Linux and macOS. On Windows, pass `-ProjectPath`:
 
 ```powershell
-pwsh -File .\tests\run-rider-manual-windows.ps1 -RiderVersion 2024.1 -ProjectPath .\path\to\project
+pwsh -File .\tests\run-rider-manual-windows.ps1 -RiderVersion 2024.3 -ProjectPath .\path\to\project
 ```
 
 ```sh
-bash tests/run-rider-manual-linux.sh 2024.1 path/to/project
-bash tests/run-rider-manual-macos.sh 2024.1 path/to/project
+bash tests/run-rider-manual-linux.sh 2024.3 path/to/project
+bash tests/run-rider-manual-macos.sh 2024.3 path/to/project
 ```
 
-The launchers require JDK 21 or newer. Close Rider to stop the launcher.
+The launchers require JDK 25 or newer. Close Rider to stop the launcher.

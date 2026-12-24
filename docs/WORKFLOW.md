@@ -9,15 +9,15 @@ Opening or updating a pull request runs `.github/workflows/pull_request.yml`:
 - Unit test HTML and XML reports upload as an artifact, including after failures.
 - Rider smoke tests do not run on pull requests.
 
-## Merge to `develop`
+## Local Rider compatibility checks
 
-A push to `develop` runs `.github/workflows/smoke-tests.yml`. Its OS matrix runs the Rider smoke script on each platform:
+Run the platform-specific smoke script to launch isolated Rider sandboxes for 2023.3, 2024.3, 2025.3, and 2026.3.2. Each run checks plugin loading and opening a `dotnet-tools.json` fixture.
 
-- Ubuntu: `tests/run-rider-smoke-linux.sh`
-- macOS: `tests/run-rider-smoke-macos.sh`
 - Windows: `tests/run-rider-smoke-windows.ps1`
+- Linux: `tests/run-rider-smoke-linux.sh`
+- macOS: `tests/run-rider-smoke-macos.sh`
 
-This pipeline checks plugin loading and opening the `dotnet-tools.json` fixture. It does not calculate a release version or publish a release.
+These scripts require JDK 25 or newer. The repository does not currently run the Rider smoke matrix in GitHub Actions.
 
 ## Merge to `staging`
 
@@ -41,7 +41,7 @@ All workflows that invoke Gradle use `gradle/actions/setup-gradle@v6` to cache G
 | Event | Pipeline | Work |
 | --- | --- | --- |
 | Pull request opened or updated | Pull Request | Formatting check and unit tests |
-| Push to `develop` | Rider Smoke Tests | Linux, macOS, and Windows smoke matrix |
+| Local command | Rider Smoke Tests | Windows, Linux, and macOS smoke scripts |
 | Push to `staging` | CI and Release | RC version, plugin build, prerelease tag and GitHub prerelease |
 | Push to `main` | CI and Release | Stable version, plugin build, release tag and GitHub release |
 | Push to any other branch or tag | None | No pipeline |

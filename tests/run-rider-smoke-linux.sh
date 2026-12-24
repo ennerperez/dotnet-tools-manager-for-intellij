@@ -4,7 +4,7 @@ set -Eeuo pipefail
 if (( $# > 0 )); then
     RIDER_VERSIONS=("$@")
 else
-    RIDER_VERSIONS=(2023.1 2024.1 2025.1 2026.1)
+    RIDER_VERSIONS=(2023.3 2024.3 2025.3 2026.3.2)
 fi
 STARTUP_TIMEOUT_SECONDS="${STARTUP_TIMEOUT_SECONDS:-300}"
 SHUTDOWN_TIMEOUT_SECONDS="${SHUTDOWN_TIMEOUT_SECONDS:-45}"
@@ -30,13 +30,13 @@ if [[ -n "${JAVA_HOME:-}" ]]; then
 fi
 
 if ! command -v java >/dev/null 2>&1; then
-    printf 'Java 17 or newer is required. Set JAVA_HOME or add java to PATH.\n' >&2
+    printf 'Java 25 or newer is required. Set JAVA_HOME or add java to PATH.\n' >&2
     exit 1
 fi
 
 java_version="$(java -version 2>&1 | sed -n '1s/.*version "\([0-9][0-9]*\).*".*/\1/p')"
-if [[ -z "$java_version" || "$java_version" -lt 17 ]]; then
-    printf 'Java 17 or newer is required. Detected: %s\n' "${java_version:-unknown}" >&2
+if [[ -z "$java_version" || "$java_version" -lt 25 ]]; then
+    printf 'Java 25 or newer is required. Detected: %s\n' "${java_version:-unknown}" >&2
     exit 1
 fi
 

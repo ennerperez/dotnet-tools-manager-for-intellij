@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-RIDER_VERSION="${1:-2023.1}"
+RIDER_VERSION="${1:-2026.3.2}"
 PROJECT_PATH="${2:-}"
 
 if [[ ! "$RIDER_VERSION" =~ ^[0-9]{4}\.[0-9]+(\.[0-9]+)?$ ]]; then
@@ -31,13 +31,13 @@ if [[ -n "${JAVA_HOME:-}" ]]; then
 fi
 
 if ! command -v java >/dev/null 2>&1; then
-    printf 'JDK 21 or newer is required. Set JAVA_HOME or add java to PATH.\n' >&2
+    printf 'JDK 25 or newer is required. Set JAVA_HOME or add java to PATH.\n' >&2
     exit 1
 fi
 
 JAVA_VERSION="$(java -version 2>&1 | sed -n '1s/.*version "\([0-9][0-9]*\).*".*/\1/p')"
-if [[ -z "$JAVA_VERSION" || "$JAVA_VERSION" -lt 21 ]]; then
-    printf 'JDK 21 or newer is required. Detected: %s\n' "${JAVA_VERSION:-unknown}" >&2
+if [[ -z "$JAVA_VERSION" || "$JAVA_VERSION" -lt 25 ]]; then
+    printf 'JDK 25 or newer is required. Detected: %s\n' "${JAVA_VERSION:-unknown}" >&2
     exit 1
 fi
 

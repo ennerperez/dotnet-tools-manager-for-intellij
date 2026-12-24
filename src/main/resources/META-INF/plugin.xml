@@ -3,8 +3,8 @@
     <name>Dotnet Tools Manager</name>
     <vendor>Dotnet Tools Manager</vendor>
     <description>Manage local .NET tools in dotnet-tools.json with NuGet package information.</description>
-    <idea-version since-build="231"/>
-    <depends>com.intellij.modules.platform</depends>
+    <idea-version since-build="233"/>
+    <depends>com.intellij.modules.rider</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <toolWindow id=".NET Tools" anchor="right"

@@ -4,7 +4,7 @@ set -euo pipefail
 if (($#)); then
     rider_versions=("$@")
 else
-    rider_versions=(2023.1 2024.1 2025.1 2026.1)
+    rider_versions=(2023.3 2024.3 2025.3 2026.3.2)
 fi
 
 script_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,9 +26,9 @@ fi
 
 if [[ -z "${JAVA_HOME:-}" ]]; then
     if [[ -x /usr/libexec/java_home ]]; then
-        JAVA_HOME="$(/usr/libexec/java_home -v 21)"
+        JAVA_HOME="$(/usr/libexec/java_home -v 25)"
     else
-        printf 'Set JAVA_HOME to JDK 21 before running this script.\n' >&2
+        printf 'Set JAVA_HOME to JDK 25 before running this script.\n' >&2
         exit 1
     fi
 fi
@@ -39,8 +39,8 @@ if [[ ! -x "$JAVA_HOME/bin/java" ]]; then
 fi
 
 java_version="$("$JAVA_HOME/bin/java" -version 2>&1 | sed -n '1s/.*version "\([0-9][0-9]*\).*/\1/p')"
-if [[ "$java_version" != 21 ]]; then
-    printf 'JDK 21 is required. JAVA_HOME points to Java %s.\n' "${java_version:-unknown}" >&2
+if [[ "$java_version" != 25 ]]; then
+    printf 'JDK 25 is required. JAVA_HOME points to Java %s.\n' "${java_version:-unknown}" >&2
     exit 1
 fi
 

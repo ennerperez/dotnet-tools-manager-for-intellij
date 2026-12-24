@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d{4}\.\d+(\.\d+)?$')]
-    [string]$RiderVersion = "2023.1",
+    [string]$RiderVersion = "2026.3.2",
     [string]$ProjectPath
 )
 
@@ -28,7 +28,7 @@ function Get-JavaMajorVersion {
     return 0
 }
 
-if ((Get-JavaMajorVersion $env:JAVA_HOME) -lt 21) {
+if ((Get-JavaMajorVersion $env:JAVA_HOME) -lt 25) {
     $jdkRoots = @(
         "C:\Program Files\Eclipse Adoptium",
         "C:\Program Files\Microsoft",
@@ -42,13 +42,13 @@ if ((Get-JavaMajorVersion $env:JAVA_HOME) -lt 21) {
     $jdk = $jdkCandidates | Sort-Object FullName -Descending | Select-Object -First 1
 
     if (-not $jdk) {
-        throw "JDK 21 or newer was not found. Set JAVA_HOME to a JDK 21 or newer installation."
+        throw "JDK 25 or newer was not found. Set JAVA_HOME to a JDK 25 or newer installation."
     }
     $env:JAVA_HOME = $jdk.FullName
 }
 
-if ((Get-JavaMajorVersion $env:JAVA_HOME) -lt 21) {
-    throw "JDK 21 or newer is required. JAVA_HOME points to: $env:JAVA_HOME"
+if ((Get-JavaMajorVersion $env:JAVA_HOME) -lt 25) {
+    throw "JDK 25 or newer is required. JAVA_HOME points to: $env:JAVA_HOME"
 }
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 

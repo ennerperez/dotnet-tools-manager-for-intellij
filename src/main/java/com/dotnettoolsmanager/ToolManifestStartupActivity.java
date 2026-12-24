@@ -1,5 +1,7 @@
 package com.dotnettoolsmanager;
 
+import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
 import com.intellij.openapi.fileEditor.FileEditorManagerListener;
@@ -31,15 +33,23 @@ public final class ToolManifestStartupActivity implements StartupActivity.DumbAw
   }
 
   private static void updateToolWindow(Project project, VirtualFile file) {
-    ToolWindow toolWindow = ToolWindowManager.getInstance(project).getToolWindow(".NET Tools");
-    if (toolWindow == null) return;
+    ApplicationManager.getApplication()
+        .invokeLater(
+            () -> {
+              if (project.isDisposed()) return;
 
-    if (ToolManifestService.isManifest(file)) {
-      project.getService(ToolWindowState.class).select(file);
-      toolWindow.show();
-    } else {
-      project.getService(ToolWindowState.class).select(null);
-      toolWindow.hide();
-    }
+              ToolWindow toolWindow =
+                  ToolWindowManager.getInstance(project).getToolWindow(".NET Tools");
+              if (toolWindow == null) return;
+
+              if (ToolManifestService.isManifest(file)) {
+                project.getService(ToolWindowState.class).select(file);
+                toolWindow.show();
+              } else {
+                project.getService(ToolWindowState.class).select(null);
+                toolWindow.hide();
+              }
+            },
+            ModalityState.any());
   }
 }

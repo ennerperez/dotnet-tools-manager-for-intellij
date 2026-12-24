@@ -1,5 +1,5 @@
 plugins {
-  id("org.jetbrains.intellij") version "1.17.4"
+  id("org.jetbrains.intellij.platform") version "2.20.1"
   id("com.diffplug.spotless") version "8.10.2"
 }
 
@@ -14,7 +14,7 @@ val pluginVersion =
 
 version = pluginVersion.get()
 
-val riderVersion = providers.gradleProperty("riderVersion").orElse("2023.1")
+val riderVersion = providers.gradleProperty("riderVersion").orElse("2026.3.2")
 val riderSandboxDir =
   providers
     .gradleProperty("riderSandboxDir")
@@ -22,9 +22,14 @@ val riderSandboxDir =
       layout.buildDirectory.dir("idea-sandboxes/${riderVersion.get()}").get().asFile.absolutePath
     )
 
-repositories { mavenCentral() }
+repositories {
+  mavenCentral()
+  intellijPlatform { defaultRepositories() }
+}
 
 dependencies {
+  intellijPlatform { rider(riderVersion.get()) }
+
   testImplementation(platform("org.junit:junit-bom:6.1.3"))
   testImplementation("org.junit.jupiter:junit-jupiter")
   testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -32,15 +37,13 @@ dependencies {
 
 tasks.test { useJUnitPlatform() }
 
-intellij {
-  version.set(riderVersion)
-  type.set("RD")
-  downloadSources.set(true)
-  updateSinceUntilBuild.set(false)
-  sandboxDir = riderSandboxDir.get()
+intellijPlatform {
+  sandboxContainer.set(layout.dir(riderSandboxDir.map { file(it) }))
+  pluginConfiguration { ideaVersion { sinceBuild = "233" } }
 }
 
 java {
+  toolchain { languageVersion = JavaLanguageVersion.of(25) }
   sourceCompatibility = JavaVersion.VERSION_17
   targetCompatibility = JavaVersion.VERSION_17
 }
