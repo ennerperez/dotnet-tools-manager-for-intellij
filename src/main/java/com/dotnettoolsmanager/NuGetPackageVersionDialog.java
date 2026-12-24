@@ -1,6 +1,7 @@
 package com.dotnettoolsmanager;
 
 import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.DialogWrapper;
 import com.intellij.openapi.util.Disposer;
@@ -9,6 +10,8 @@ import com.intellij.util.ui.AsyncProcessIcon;
 import com.intellij.util.ui.JBUI;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -41,6 +44,7 @@ public final class NuGetPackageVersionDialog extends DialogWrapper {
     loadingIcon.setVisible(false);
     Disposer.register(getDisposable(), loadingIcon);
     init();
+    getPeer().getWindow().setMinimumSize(new Dimension(460, 210));
     setOKActionEnabled(false);
     loadVersions();
   }
@@ -65,7 +69,17 @@ public final class NuGetPackageVersionDialog extends DialogWrapper {
     panel.add(currentVersionLabel, BorderLayout.NORTH);
     versions.setMaximumRowCount(8);
     versions.setPrototypeDisplayValue("9999.9999.9999-preview.99999");
-    panel.add(versions, BorderLayout.CENTER);
+    Dimension versionSize = new Dimension(400, versions.getPreferredSize().height);
+    versions.setPreferredSize(versionSize);
+    versions.setMaximumSize(versionSize);
+    JPanel versionPanel = new JPanel(new GridBagLayout());
+    GridBagConstraints versionConstraints = new GridBagConstraints();
+    versionConstraints.anchor = GridBagConstraints.NORTHWEST;
+    versionConstraints.fill = GridBagConstraints.NONE;
+    versionConstraints.weightx = 1;
+    versionConstraints.weighty = 1;
+    versionPanel.add(versions, versionConstraints);
+    panel.add(versionPanel, BorderLayout.CENTER);
     JPanel statusPanel = new JPanel(new BorderLayout(6, 0));
     statusPanel.add(loadingIcon, BorderLayout.WEST);
     statusPanel.add(status, BorderLayout.CENTER);
@@ -81,6 +95,7 @@ public final class NuGetPackageVersionDialog extends DialogWrapper {
   }
 
   private void loadVersions() {
+    status.setText("Loading versions from NuGet…");
     setLoading(true);
     CompletableFuture.supplyAsync(() -> {
           try {
@@ -90,17 +105,19 @@ public final class NuGetPackageVersionDialog extends DialogWrapper {
           }
         })
         .whenComplete((availableVersions, failure) -> ApplicationManager.getApplication()
-            .invokeLater(() -> {
-              if (isDisposed()) return;
-              setLoading(false);
-              if (failure != null) {
-                versions.setEnabled(false);
-                status.setText("NuGet version lookup failed: " + rootMessage(failure));
-                setOKActionEnabled(false);
-                return;
-              }
-              showVersions(availableVersions);
-            }));
+            .invokeLater(
+                () -> {
+                  if (isDisposed()) return;
+                  setLoading(false);
+                  if (failure != null) {
+                    versions.setEnabled(false);
+                    status.setText("NuGet version lookup failed: " + rootMessage(failure));
+                    setOKActionEnabled(false);
+                    return;
+                  }
+                  showVersions(availableVersions);
+                },
+                ModalityState.any()));
   }
 
   private void showVersions(List<String> availableVersions) {

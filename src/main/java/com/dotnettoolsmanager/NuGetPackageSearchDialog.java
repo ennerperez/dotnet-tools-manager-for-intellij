@@ -1,6 +1,7 @@
 package com.dotnettoolsmanager;
 
 import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.DialogWrapper;
 import com.intellij.openapi.util.Disposer;
@@ -9,6 +10,8 @@ import com.intellij.util.ui.AsyncProcessIcon;
 import com.intellij.util.ui.JBUI;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -44,6 +47,7 @@ public final class NuGetPackageSearchDialog extends DialogWrapper {
     debounceTimer = new Timer(300, event -> searchPackages());
     debounceTimer.setRepeats(false);
     init();
+    getPeer().getWindow().setMinimumSize(new Dimension(580, 230));
   }
 
   public static @Nullable NuGetPackageSearchService.PackageMatch showAndGetSelection(
@@ -71,7 +75,17 @@ public final class NuGetPackageSearchDialog extends DialogWrapper {
     results.setMaximumRowCount(8);
     results.setPrototypeDisplayValue(new NuGetPackageSearchService.PackageMatch(
         "Longest.Package.Id.For.Layout", "9999.9999.9999", ""));
-    resultPanel.add(results, BorderLayout.NORTH);
+    Dimension resultSize = new Dimension(520, results.getPreferredSize().height);
+    results.setPreferredSize(resultSize);
+    results.setMaximumSize(resultSize);
+    JPanel resultsPanel = new JPanel(new GridBagLayout());
+    GridBagConstraints resultsConstraints = new GridBagConstraints();
+    resultsConstraints.anchor = GridBagConstraints.NORTHWEST;
+    resultsConstraints.fill = GridBagConstraints.NONE;
+    resultsConstraints.weightx = 1;
+    resultsConstraints.weighty = 1;
+    resultsPanel.add(results, resultsConstraints);
+    resultPanel.add(resultsPanel, BorderLayout.NORTH);
     resultPanel.add(description, BorderLayout.CENTER);
     JPanel statusPanel = new JPanel(new BorderLayout(6, 0));
     statusPanel.add(loadingIcon, BorderLayout.WEST);
@@ -134,17 +148,20 @@ public final class NuGetPackageSearchDialog extends DialogWrapper {
             throw new RuntimeException(exception.getMessage(), exception);
           }
         })
-        .whenComplete((matches, failure) -> ApplicationManager.getApplication().invokeLater(() -> {
-          if (isDisposed() || requestSequence != searchSequence) return;
-          setLoading(false);
-          if (failure != null) {
-            results.setEnabled(false);
-            status.setText("NuGet search failed: " + rootMessage(failure));
-            setOKActionEnabled(false);
-            return;
-          }
-          showResults(matches);
-        }));
+        .whenComplete((matches, failure) -> ApplicationManager.getApplication()
+            .invokeLater(
+                () -> {
+                  if (isDisposed() || requestSequence != searchSequence) return;
+                  setLoading(false);
+                  if (failure != null) {
+                    results.setEnabled(false);
+                    status.setText("NuGet search failed: " + rootMessage(failure));
+                    setOKActionEnabled(false);
+                    return;
+                  }
+                  showResults(matches);
+                },
+                ModalityState.any()));
   }
 
   private void showResults(List<NuGetPackageSearchService.PackageMatch> matches) {
