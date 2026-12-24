@@ -1,5 +1,5 @@
 <idea-plugin>
-    <id>com.dotnettoolsmanager.rider</id>
+    <id>com.dotnettoolsmanager</id>
     <name>Dotnet Tools Manager</name>
     <vendor>Dotnet Tools Manager</vendor>
     <description>Manage local .NET tools in dotnet-tools.json with NuGet package information.</description>
