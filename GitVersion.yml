@@ -4,6 +4,7 @@ calculation:
   branches:
     main:
       regex: ^main$
+      mode: ContinuousDeployment
       label:
     staging:
       regex: ^staging$
