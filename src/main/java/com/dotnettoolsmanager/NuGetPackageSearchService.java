@@ -28,7 +28,8 @@ final class NuGetPackageSearchService {
   private static final long SEARCH_CACHE_TTL_NANOS = Duration.ofSeconds(30).toNanos();
   private static final long VERSION_CACHE_TTL_NANOS = Duration.ofMinutes(5).toNanos();
   private static final int MAX_CACHE_ENTRIES = 128;
-  private static final ConcurrentHashMap<CacheKey, CachedResult<?>> CACHE = new ConcurrentHashMap<>();
+  private static final ConcurrentHashMap<CacheKey, CachedResult<?>> CACHE =
+      new ConcurrentHashMap<>();
 
   record PackageMatch(String id, String version, String description) {
     @Override
@@ -53,8 +54,18 @@ final class NuGetPackageSearchService {
     long started = System.nanoTime();
     LOG.info("Starting NuGet package search.");
     try {
-      String json = runDotnet(directory, List.of(
-          "package", "search", trimmedQuery, "--format", "json", "--take", "25", "--verbosity", "quiet"));
+      String json = runDotnet(
+          directory,
+          List.of(
+              "package",
+              "search",
+              trimmedQuery,
+              "--format",
+              "json",
+              "--take",
+              "25",
+              "--verbosity",
+              "quiet"));
       List<PackageMatch> matches = parseSearchResults(json, trimmedQuery);
       putCache(key, matches, SEARCH_CACHE_TTL_NANOS);
       LOG.info("NuGet package search completed in " + elapsedMillis(started) + " ms with "
@@ -87,12 +98,21 @@ final class NuGetPackageSearchService {
     long started = System.nanoTime();
     LOG.info("Starting exact NuGet package version lookup.");
     try {
-      String json = runDotnet(directory, List.of(
-          "package", "search", normalizedId, "--exact-match", "--format", "json", "--verbosity", "quiet"));
+      String json = runDotnet(
+          directory,
+          List.of(
+              "package",
+              "search",
+              normalizedId,
+              "--exact-match",
+              "--format",
+              "json",
+              "--verbosity",
+              "quiet"));
       List<String> versions = parseStableVersions(json, normalizedId);
       putCache(key, versions, VERSION_CACHE_TTL_NANOS);
-      LOG.info("Exact NuGet package version lookup completed in " + elapsedMillis(started) + " ms with "
-          + versions.size() + " stable version(s).");
+      LOG.info("Exact NuGet package version lookup completed in " + elapsedMillis(started)
+          + " ms with " + versions.size() + " stable version(s).");
       return versions;
     } catch (IOException | InterruptedException exception) {
       LOG.warn("Exact NuGet package version lookup failed after " + elapsedMillis(started) + " ms ("
@@ -110,7 +130,8 @@ final class NuGetPackageSearchService {
     List<String> command = new ArrayList<>();
     command.add("dotnet");
     command.addAll(arguments);
-    Process process = new ProcessBuilder(command).directory(workingDirectory.toFile()).start();
+    Process process =
+        new ProcessBuilder(command).directory(workingDirectory.toFile()).start();
     CompletableFuture<String> stdout = readAsync(process.getInputStream());
     CompletableFuture<String> stderr = readAsync(process.getErrorStream());
 
@@ -130,16 +151,19 @@ final class NuGetPackageSearchService {
     }
 
     String output = stdout.join();
-    stderr.join(); // Drain diagnostics to avoid blocking; do not expose potentially sensitive feed URLs.
+    stderr.join(); // Drain diagnostics to avoid blocking; do not expose potentially sensitive feed
+    // URLs.
     if (process.exitValue() != 0) {
-      throw new IOException("The .NET package search command failed with exit code " + process.exitValue() + ".");
+      throw new IOException(
+          "The .NET package search command failed with exit code " + process.exitValue() + ".");
     }
     return output;
   }
 
   private static CompletableFuture<String> readAsync(InputStream stream) {
     return CompletableFuture.supplyAsync(() -> {
-      try (InputStream input = stream; ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+      try (InputStream input = stream;
+          ByteArrayOutputStream output = new ByteArrayOutputStream()) {
         input.transferTo(output);
         return output.toString(StandardCharsets.UTF_8);
       } catch (IOException exception) {
@@ -148,7 +172,7 @@ final class NuGetPackageSearchService {
     });
   }
 
-  private static List<PackageMatch> parseSearchResults(String json, String query) throws IOException {
+  static List<PackageMatch> parseSearchResults(String json, String query) throws IOException {
     JsonObject root = parseRoot(json);
     JsonArray searchResults = root.getAsJsonArray("searchResult");
     if (searchResults == null) return List.of();
@@ -173,7 +197,7 @@ final class NuGetPackageSearchService {
     return List.copyOf(matches);
   }
 
-  private static List<String> parseStableVersions(String json, String packageId) throws IOException {
+  static List<String> parseStableVersions(String json, String packageId) throws IOException {
     JsonObject root = parseRoot(json);
     JsonArray searchResults = root.getAsJsonArray("searchResult");
     if (searchResults == null) return List.of();
@@ -190,19 +214,22 @@ final class NuGetPackageSearchService {
         if (!readString(packageInfo, "id").equalsIgnoreCase(packageId)) continue;
         String version = readString(packageInfo, "version");
         if (version.isBlank()) version = readString(packageInfo, "latestVersion");
-        if (!version.isBlank() && !version.contains("-") && seen.add(version.toLowerCase(Locale.ROOT))) {
+        if (!version.isBlank()
+            && !version.contains("-")
+            && seen.add(version.toLowerCase(Locale.ROOT))) {
           versions.add(version);
         }
       }
     }
-    versions.sort((left, right) -> compareStableVersions(right, left));
+    versions.sort((left, right) -> compareVersions(right, left));
     return List.copyOf(versions);
   }
 
   private static JsonObject parseRoot(String json) throws IOException {
     try {
       JsonElement parsed = JsonParser.parseString(json);
-      if (!parsed.isJsonObject()) throw new IOException("The .NET package search command returned invalid JSON.");
+      if (!parsed.isJsonObject())
+        throw new IOException("The .NET package search command returned invalid JSON.");
       return parsed.getAsJsonObject();
     } catch (RuntimeException exception) {
       throw new IOException("The .NET package search command returned invalid JSON.");
@@ -231,28 +258,60 @@ final class NuGetPackageSearchService {
 
   private static void putCache(CacheKey key, List<?> values, long ttlNanos) {
     if (CACHE.size() >= MAX_CACHE_ENTRIES) {
-      CACHE.entrySet().removeIf(entry -> System.nanoTime() - entry.getValue().createdAtNanos() >= entry.getValue().ttlNanos());
-      if (CACHE.size() >= MAX_CACHE_ENTRIES) CACHE.keySet().stream().findAny().ifPresent(CACHE::remove);
+      CACHE
+          .entrySet()
+          .removeIf(entry -> System.nanoTime() - entry.getValue().createdAtNanos()
+              >= entry.getValue().ttlNanos());
+      if (CACHE.size() >= MAX_CACHE_ENTRIES)
+        CACHE.keySet().stream().findAny().ifPresent(CACHE::remove);
     }
     CACHE.put(key, new CachedResult<>(List.copyOf(values), System.nanoTime(), ttlNanos));
   }
 
-  private static int compareStableVersions(String left, String right) {
-    String[] leftParts = left.split("[.+-]");
-    String[] rightParts = right.split("[.+-]");
-    int partCount = Math.max(leftParts.length, rightParts.length);
+  static boolean isVersionLower(String candidate, String installed) {
+    return compareVersions(candidate, installed) < 0;
+  }
+
+  private static int compareVersions(String left, String right) {
+    String[] leftParts = left.split("\\+", 2)[0].split("-", 2);
+    String[] rightParts = right.split("\\+", 2)[0].split("-", 2);
+    int coreComparison = compareNumericParts(leftParts[0].split("\\."), rightParts[0].split("\\."));
+    if (coreComparison != 0) return coreComparison;
+    if (leftParts.length == 1 || rightParts.length == 1) {
+      return Integer.compare(rightParts.length, leftParts.length);
+    }
+    return compareIdentifiers(leftParts[1].split("\\."), rightParts[1].split("\\."));
+  }
+
+  private static int compareNumericParts(String[] left, String[] right) {
+    int partCount = Math.max(left.length, right.length);
     for (int index = 0; index < partCount; index++) {
-      String leftPart = index < leftParts.length ? leftParts[index] : "0";
-      String rightPart = index < rightParts.length ? rightParts[index] : "0";
-      int comparison;
-      try {
-        comparison = Long.compare(Long.parseLong(leftPart), Long.parseLong(rightPart));
-      } catch (NumberFormatException ignored) {
-        comparison = leftPart.compareToIgnoreCase(rightPart);
-      }
+      String leftPart = index < left.length ? left[index] : "0";
+      String rightPart = index < right.length ? right[index] : "0";
+      int comparison = compareIdentifiers(leftPart, rightPart);
       if (comparison != 0) return comparison;
     }
-    return left.compareToIgnoreCase(right);
+    return 0;
+  }
+
+  private static int compareIdentifiers(String[] left, String[] right) {
+    int partCount = Math.min(left.length, right.length);
+    for (int index = 0; index < partCount; index++) {
+      int comparison = compareIdentifiers(left[index], right[index]);
+      if (comparison != 0) return comparison;
+    }
+    return Integer.compare(left.length, right.length);
+  }
+
+  private static int compareIdentifiers(String left, String right) {
+    try {
+      return Long.compare(Long.parseLong(left), Long.parseLong(right));
+    } catch (NumberFormatException ignored) {
+      boolean leftNumeric = left.matches("\\d+");
+      boolean rightNumeric = right.matches("\\d+");
+      if (leftNumeric != rightNumeric) return leftNumeric ? -1 : 1;
+      return left.compareToIgnoreCase(right);
+    }
   }
 
   private static int matchRank(String query, String packageId) {
