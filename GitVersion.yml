@@ -1,6 +1,10 @@
 workflow: GitFlow/v1
 calculation:
+  label:
   branches:
+    main:
+      regex: ^main$
+      label:
     staging:
       regex: ^staging$
       mode: ContinuousDelivery
